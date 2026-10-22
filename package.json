@@ -1,0 +1,7 @@
+{
+  "name": "relatorio-migracao",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Relatório interno de migrações da LC Sistemas, lendo o Portal LC ao vivo",
+  "type": "module"
+}
