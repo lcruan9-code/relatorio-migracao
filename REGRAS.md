@@ -144,3 +144,70 @@ A data de abertura não precisa do histórico: já vem pronta em `dataHora`.
 A classificação do chat é por palavra-chave, não por interpretação. Ela erra
 para menos quando a reclamação é escrita de forma incomum — é para isso que
 existem a faixa 🟡 e a coluna com o texto cru da mensagem.
+
+---
+
+# Aba Produção (worker do migrador)
+
+A aba **Produção** mostra o que o worker realmente executou. É um **retrato**
+(`producao.json`), não uma consulta ao vivo: o worker roda na máquina local,
+atrás do túnel, e a Vercel não alcança os logs dele. A aba é estática e **não
+exige login** no portal.
+
+## Como atualizar
+
+Na máquina do worker:
+
+```
+npm run producao
+```
+
+O script lê `C:\migrador-worker\logs-migracoes\*.log` e
+`C:\migrador-worker\entregues.json` e regrava `producao.json`. Depois é commit +
+push (push = deploy). Outra pasta de worker: `node scripts/gerar-producao.js <pasta>`.
+
+## O que conta
+
+| Termo | Definição |
+|---|---|
+| **Execução** | cada log do worker (`AAAAMMDD_HHMMSS_<sistema>_<id>_<STATUS>.log`), inclusive testes e falhas |
+| **Enviada** | log marcado como entregue no painel do worker (`entregues.json`). Vale o que o operador marcou |
+| **Base / empresa** | hash curto de CNPJ + nome do arquivo de origem |
+| **Registros** | soma dos `inseridos=` de todos os steps |
+| **Tempo** | fim (`Quando:` no log) − início (nome do log) = fila → fim |
+| **Enviadas de primeira** | bases enviadas que só tiveram uma execução |
+
+Detalhes que derrubam a conta se esquecidos:
+
+- O mesmo job pode estar no `entregues.json` duas vezes (marcado ainda como
+  `_PROCESSANDO` e depois como `_CONCLUIDO`). Entrega e log se casam pelo nome
+  **sem o `_STATUS`**, e a entrega é deduplicada por essa chave.
+- O `id` do log nem sempre é hexadecimal (`teste-lc`): o padrão do nome aceita
+  qualquer texto sem `_`.
+- `entregues.json` sobrevive à limpeza de logs antigos; a entrega conta mesmo
+  se o log já foi apagado.
+- Testes do importador Excel usam CNPJ padrão + `planilha.json` e caem todos na
+  **mesma base** (mais de 150 execuções). Por isso "rodadas até enviar" usa
+  mediana, não média, e "bases" fica levemente subcontado.
+
+## Privacidade (regra fixa)
+
+O log traz **CNPJ do cliente** e **nome do arquivo** de origem. Nenhum dos dois
+entra no `producao.json`: o gerador guarda só o `baseId` (hash) e UF/regime.
+Antes de publicar um retrato novo, confira que o arquivo não tem CNPJ, `.FDB`,
+`.GDB` nem "Empresa".
+
+## Limite atual e próximas fases
+
+A marcação de entrega no painel do worker é **manual** e parou de ser feita: a
+última é de 07/10/2026. De outubro em diante "enviadas" está subcontado — o
+número real de entregas está no portal (aba Solicitações). Por isso:
+
+1. **Fase 1 (feita)** — aba Produção a partir dos logs + `entregues.json`.
+2. **Fase 2** — o worker passa a ter um **número sequencial** por job (além do
+   UUID interno) e grava esse número como **assinatura** dentro do arquivo
+   entregue (`.rar`).
+3. **Fase 3** — o relatório baixa o arquivo entregue de cada solicitação
+   (`/file/migracao/baseMigrada/{idSolicitacao}`), lê a assinatura e liga
+   solicitação ↔ job. Aí "enviada" deixa de depender de marcação manual, e dá
+   para saber quantos jobs cada solicitação consumiu até o que foi entregue.

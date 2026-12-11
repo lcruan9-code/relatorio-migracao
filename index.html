@@ -126,7 +126,9 @@ tr.shifted:hover{background:var(--lc-purple-200) !important;}
 .hidden{display:none !important;}
 
 /* ─── Tela de login ─── */
-.login-fundo{position:fixed;inset:0;z-index:100;background:var(--bg);
+/* Cobre só a área abaixo da barra do topo (60px): as abas continuam clicáveis, e a aba
+   Produção — estática, sem login — fica acessível mesmo sem sessão no portal. */
+.login-fundo{position:fixed;top:60px;left:0;right:0;bottom:0;z-index:20;background:var(--bg);
   display:flex;align-items:center;justify-content:center;padding:22px;}
 .login-cartao{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
   box-shadow:var(--shadow);padding:30px 32px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px;}
@@ -135,6 +137,21 @@ tr.shifted:hover{background:var(--lc-purple-200) !important;}
 .login-cartao p{color:var(--muted);font-size:13px;margin-top:-10px;}
 .login-cartao button{margin-top:4px;height:46px;font-size:14px;}
 .login-cartao .err{margin-bottom:0;}
+
+/* ─── Abas: Solicitações (portal, ao vivo) | Produção (worker, retrato) ─── */
+.viewswitch{display:inline-flex;gap:2px;padding:3px;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:999px;}
+.viewswitch .seg{height:32px;padding:0 16px;border:none;border-radius:999px;background:transparent;
+  color:var(--muted);box-shadow:none;font-size:13px;}
+.viewswitch .seg:hover:not(:disabled){background:var(--lc-purple-100);color:var(--lc-purple);}
+.viewswitch .seg.on,.viewswitch .seg.on:hover{background:var(--lc-purple);color:#fff;
+  box-shadow:0 4px 12px rgba(110,63,166,.25);}
+#view-prod{display:none;}
+body.aba-prod #view-sol{display:none;}
+body.aba-prod #view-prod{display:block;}
+/* A aba Produção é estática e não usa login: nada da sessão do portal aparece nela. */
+body.aba-prod #telaLogin,body.aba-prod #selo,body.aba-prod #btSair{display:none !important;}
+@media(max-width:640px){.brand>div,.vdiv{display:none;}}
 </style>
 </head>
 <body>
@@ -174,12 +191,17 @@ tr.shifted:hover{background:var(--lc-purple-200) !important;}
     </div>
   </div>
   <div class="vdiv"></div>
+  <nav class="viewswitch" aria-label="Escolher painel">
+    <button type="button" class="seg on" id="navSol" aria-pressed="true">Solicitações</button>
+    <button type="button" class="seg" id="navProd" aria-pressed="false">Produção</button>
+  </nav>
   <span class="pill" id="selo">Carregando…</span>
   <div class="spacer"></div>
   <button class="secondary hidden" id="btSair">Sair</button>
 </header>
 
 <div class="wrap">
+<div id="view-sol">
 <div class="page-head">
   <h1>Relatório de migrações</h1>
   <p>Consulta ao vivo em <span id="apiHost"></span> · retrabalho lido do chat de cada solicitação</p>
@@ -259,6 +281,62 @@ tr.shifted:hover{background:var(--lc-purple-200) !important;}
   <div class="count-info" id="infoTab"></div>
   <div class="table-wrap"><table id="tbMain"><thead></thead><tbody></tbody></table></div>
 </div>
+
+</div><!-- /view-sol -->
+
+<div id="view-prod">
+<div class="page-head">
+  <h1>Produção do migrador</h1>
+  <p>Execução real do worker: o que rodou, o que foi enviado ao cliente, bancos, sistemas e tempos.
+     <span id="pFonte" class="muted"></span></p>
+</div>
+
+<div id="pErro" class="err hidden"></div>
+
+<div class="filters">
+  <div class="field"><label for="pMes">Mês rápido</label><select id="pMes"></select></div>
+  <div class="field"><label for="pDe">Migração — de</label><input type="date" id="pDe"></div>
+  <div class="field"><label for="pAte">Migração — até</label><input type="date" id="pAte"></div>
+  <div class="field"><label for="pSistema">Sistema de origem</label><select id="pSistema"><option value="">— todos —</option></select></div>
+  <div class="field"><label for="pStatus">Status da execução</label><select id="pStatus"><option value="">— todos —</option></select></div>
+  <div class="field">
+    <div class="check-row"><input type="checkbox" id="pSoEnt"><label for="pSoEnt">Só as enviadas ao cliente</label></div>
+  </div>
+  <div class="field actions"><button id="pCsv" class="secondary" type="button">⬇ CSV</button></div>
+</div>
+
+<div class="legend">
+  <span><b>Execução</b> = cada rodada do worker, inclusive testes e tentativas que falharam.</span>
+  <span><b>Enviada</b> = marcada como entregue ao cliente no painel do worker.</span>
+  <span><b>Base</b> = banco de cliente distinto, contado sem expor CNPJ nem nome do arquivo.</span>
+</div>
+
+<div class="kpis" id="pKpis"></div>
+
+<div class="row2">
+  <div class="chart-card"><h3>Execuções por status</h3><div class="chart-wrap"><canvas id="pcStatus"></canvas></div></div>
+  <div class="chart-card"><h3>Enviadas × concluídas não enviadas, por mês</h3><div class="chart-wrap"><canvas id="pcEnt"></canvas></div></div>
+</div>
+<div class="row2">
+  <div class="chart-card"><h3>Sistemas de origem (top 12 por execuções)</h3><div class="chart-wrap"><canvas id="pcSistema"></canvas></div></div>
+  <div class="chart-card"><h3>Registros migrados por sistema (top 12)</h3><div class="chart-wrap"><canvas id="pcReg"></canvas></div></div>
+</div>
+<div class="row2">
+  <div class="chart-card"><h3>Execuções por mês</h3><div class="chart-wrap"><canvas id="pcMes"></canvas></div></div>
+  <div class="chart-card"><h3>Tempo de processamento das concluídas (fila → fim)</h3><div class="chart-wrap"><canvas id="pcDur"></canvas></div></div>
+</div>
+
+<div class="table-card">
+  <h3>Por sistema de origem</h3>
+  <div class="count-info" id="pInfoSis"></div>
+  <div class="table-wrap"><table id="ptSistema"><thead></thead><tbody></tbody></table></div>
+</div>
+
+<div class="table-card">
+  <h3>Por mês</h3>
+  <div class="table-wrap" style="max-height:360px"><table id="ptMes"><thead></thead><tbody></tbody></table></div>
+</div>
+</div><!-- /view-prod -->
 
 </div><!-- /wrap -->
 
@@ -965,5 +1043,6 @@ function exportarCsv() {
 
 iniciar();
 </script>
+<script src="producao.js"></script>
 </body>
 </html>
