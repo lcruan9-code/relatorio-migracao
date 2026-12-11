@@ -2,8 +2,8 @@
  * gerar-producao.js — Fase 1 do painel de Produção.
  *
  * Lê a execução REAL do worker (logs em C:\migrador-worker\logs-migracoes +
- * entregues.json) e grava um retrato agregado em producao.json, na raiz do
- * repositório, servido estático pela Vercel em /producao.json.
+ * entregues.json) e grava um retrato agregado em dados/producao.json, que só é
+ * servido com login (pela função api/producao.js).
  *
  * PRIVACIDADE (regra fixa): nada que identifique o cliente entra no arquivo.
  * Sem CNPJ, sem nome do arquivo de origem, sem cidade. O cliente/empresa vira
@@ -41,7 +41,7 @@ const SEM_PORTAL = ARGS.includes('--sem-portal');
 const WORKER = ARGS.find(a => !a.startsWith('--')) || 'C:\\migrador-worker';
 const LOGS = path.join(WORKER, 'logs-migracoes');
 const ENTREGUES = path.join(WORKER, 'entregues.json');
-const SAIDA = path.join(__dirname, '..', 'producao.json');
+const SAIDA = path.join(__dirname, '..', 'dados', 'producao.json');
 
 // AAAAMMDD_HHMMSS_<sistema>_<id>_<STATUS>.log
 // sistema e id não têm "_"; id normalmente é hash de 8 hex, mas pode ser um rótulo

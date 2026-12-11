@@ -1,0 +1,6 @@
+# O que nunca sobe no "vercel --prod" (publicação é da pasta local, não do git)
+node_modules
+.env
+.env.*
+*.log
+scripts/.cache

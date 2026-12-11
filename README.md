@@ -50,6 +50,12 @@ aceita só `categoria` e `subcategoria` (texto curto, só letras e pouca pontua�
 `status` de uma lista fixa, `page`, `size` (teto de 2000) e `id` numérico. Regras da
 aba em [`REGRAS.md`](REGRAS.md#aba-desenvolvimentos-pedidos-de-relatório-no-portal).
 
+### A função `api/producao.js`
+
+Entrega o retrato `dados/producao.json` da aba Produção só para quem tem sessão
+válida (confere o token no portal). Assim um login só libera as três abas.
+`vercel.json` inclui `dados/` na função e desvia o acesso direto a `/dados/`.
+
 ## Desenvolvimento
 
 ```bash

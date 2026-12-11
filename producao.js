@@ -85,19 +85,33 @@
     render();
   }
 
+  // O retrato fica atrás do mesmo login das outras abas (função /api/producao).
+  let esperandoLogin = false;
+  document.addEventListener('lc:login', () => {
+    if (esperandoLogin) { esperandoLogin = false; if (document.body.classList.contains('aba-prod')) ativar(); }
+  });
+
   async function carregar() {
     try {
-      const r = await fetch('producao.json', { cache: 'no-cache' });
+      const r = await fetch('/api/producao', { cache: 'no-store', credentials: 'same-origin' });
+      if (r.status === 401) {
+        carregando = null;
+        esperandoLogin = true;
+        $('telaLogin').classList.remove('hidden');
+        $('inLogin').focus();
+        throw Object.assign(new Error('sem sessão'), { sessao: true });
+      }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       DADOS = await r.json();
       DADOS.jobs = DADOS.jobs || [];
       DADOS.entregas = DADOS.entregas || [];
       montarFiltros();
     } catch (e) {
+      if (e.sessao) throw e;
       carregando = null; // deixa tentar de novo na próxima vez que abrir a aba
       const el = $('pErro');
-      el.textContent = 'Não consegui carregar producao.json (' + e.message +
-        '). Gere com "npm run producao" e publique o arquivo.';
+      el.textContent = 'Não consegui carregar o retrato de produção (' + e.message +
+        '). Gere com "npm run producao" e publique de novo.';
       el.classList.remove('hidden');
       throw e;
     }

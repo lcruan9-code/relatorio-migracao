@@ -43,7 +43,9 @@ body{font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Ar
 .pill.on{background:var(--green-100);border-color:#bee8d4;color:var(--green-text);}
 .pill.off{background:var(--red-100);border-color:#f3b5ae;color:var(--red-text);}
 
-.wrap{max-width:1320px;margin:0 auto;padding:26px 22px 60px;}
+/* As três abas usam a largura toda da tela. "body > .wrap" e não ".wrap": a célula
+   td.wrap das tabelas herdava o padding do contêiner e as linhas ficavam altíssimas. */
+body > .wrap{margin:0 auto;padding:26px 28px 60px;}
 .page-head{margin:6px 2px 20px;}
 .page-head h1{font-size:22px;letter-spacing:-.4px;}
 .page-head p{margin-top:5px;color:var(--muted);}
@@ -95,7 +97,7 @@ button:disabled{background:var(--border-strong);color:var(--surface);box-shadow:
   text-transform:uppercase;letter-spacing:.4px;font-weight:700;}
 .chart-wrap{position:relative;height:290px;}
 
-.table-wrap{max-height:620px;overflow:auto;border:1px solid var(--border);border-radius:var(--radius-sm);}
+.table-wrap{max-height:75vh;overflow:auto;border:1px solid var(--border);border-radius:var(--radius-sm);}
 table{width:100%;border-collapse:collapse;font-size:12.5px;}
 thead th{background:var(--surface-2);color:var(--muted);font-weight:700;text-align:left;padding:9px 12px;
   border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2;cursor:pointer;user-select:none;white-space:nowrap;}
@@ -127,8 +129,8 @@ tr.shifted:hover{background:var(--lc-purple-200) !important;}
 .hidden{display:none !important;}
 
 /* ─── Tela de login ─── */
-/* Cobre só a área abaixo da barra do topo (60px): as abas continuam clicáveis, e a aba
-   Produção — estática, sem login — fica acessível mesmo sem sessão no portal. */
+/* Cobre só a área abaixo da barra do topo (60px). Um login só libera as três abas:
+   a sessão é o mesmo cookie para Solicitações, Produção e Desenvolvimentos. */
 .login-fundo{position:fixed;top:60px;left:0;right:0;bottom:0;z-index:20;background:var(--bg);
   display:flex;align-items:center;justify-content:center;padding:22px;}
 .login-cartao{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
@@ -150,8 +152,6 @@ tr.shifted:hover{background:var(--lc-purple-200) !important;}
 #view-prod{display:none;}
 body.aba-prod #view-sol{display:none;}
 body.aba-prod #view-prod{display:block;}
-/* A aba Produção é estática e não usa login: nada da sessão do portal aparece nela. */
-body.aba-prod #telaLogin,body.aba-prod #selo,body.aba-prod #btSair{display:none !important;}
 #view-dev{display:none;}
 body.aba-dev #view-sol{display:none;}
 body.aba-dev #view-dev{display:block;}
@@ -174,9 +174,6 @@ body.aba-dev #view-dev{display:block;}
 .cal-d.sel{outline:2px solid var(--lc-orange);outline-offset:1px;}
 .cal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;}
 .cal-head h3{margin-bottom:0;}
-/* A aba Desenvolvimentos usa a largura toda da tela: a tabela de pedidos tem muitas colunas. */
-body.aba-dev > .wrap{max-width:none;padding-left:28px;padding-right:28px;}
-body.aba-dev #view-dev .table-wrap{max-height:75vh;}
 #view-dev td.quebra{white-space:normal;min-width:320px;max-width:520px;}
 #view-dev td.quebra-curta{white-space:normal;min-width:160px;max-width:240px;}
 
@@ -232,8 +229,8 @@ body.aba-dev #view-dev .table-wrap{max-height:75vh;}
       <path d="M12 25.5c-2.4 0-4.3-1.9-4.3-4.2 0-2.1 1.5-3.8 3.5-4.1.5-2.7 2.9-4.7 5.7-4.7 2.3 0 4.3 1.3 5.2 3.3.4-.1.8-.2 1.2-.2 2.6 0 4.7 2.1 4.7 4.7s-2.1 4.7-4.7 4.7H12z" fill="#fff"/>
       <path d="M27 13.5c1.8-.6 3.4.9 3 2.8-.3 1.6-2 2.9-3.9 2.6.3-2 .5-4 .9-5.4z" fill="#7E4FBC"/>
     </svg>
-    <h2>Relatório de migrações</h2>
-    <p>Entre com o seu usuário do Portal LC.</p>
+    <h2>Relatórios LC</h2>
+    <p>Entre com o seu usuário do Portal LC. O mesmo login libera Solicitações, Produção e Desenvolvimentos.</p>
     <div class="field">
       <label for="inLogin">Usuário</label>
       <input id="inLogin" autocomplete="username" autocapitalize="off" spellcheck="false" required>

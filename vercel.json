@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "api/producao.js": { "includeFiles": "dados/**" }
+  },
+  "redirects": [
+    { "source": "/dados/:caminho*", "destination": "/", "permanent": false },
+    { "source": "/producao.json", "destination": "/", "permanent": false },
+    { "source": "/scripts/:caminho*", "destination": "/", "permanent": false }
+  ]
+}

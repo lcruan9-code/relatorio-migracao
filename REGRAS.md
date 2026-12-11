@@ -150,9 +150,15 @@ existem a faixa 🟡 e a coluna com o texto cru da mensagem.
 # Aba Produção (worker do migrador)
 
 A aba **Produção** mostra o que o worker realmente executou. É um **retrato**
-(`producao.json`), não uma consulta ao vivo: o worker roda na máquina local,
-atrás do túnel, e a Vercel não alcança os logs dele. A aba é estática e **não
-exige login** no portal.
+(`dados/producao.json`), não uma consulta ao vivo: o worker roda na máquina
+local, atrás do túnel, e a Vercel não alcança os logs dele.
+
+Desde 11/12/2026 o retrato fica atrás do **mesmo login** das outras abas: um
+login libera Solicitações, Produção e Desenvolvimentos. O arquivo é entregue
+pela função `api/producao.js`, que confere o token no portal antes de responder.
+Só ter o cookie não basta, e um cookie inventado leva 401. O endereço direto
+`/dados/...` (e o antigo `/producao.json`) é desviado para a página inicial no
+`vercel.json`.
 
 ## Como atualizar
 
@@ -163,7 +169,7 @@ npm run producao
 ```
 
 O script lê `C:\migrador-worker\logs-migracoes\*.log` e
-`C:\migrador-worker\entregues.json` e regrava `producao.json`. Depois: commit +
+`C:\migrador-worker\entregues.json` e regrava `dados/producao.json`. Depois: commit +
 push (guarda no GitHub) e `npx vercel --prod` (publica). **O push sozinho não
 publica**: o projeto na Vercel não está ligado ao repositório.
 Outra pasta de worker: `node scripts/gerar-producao.js <pasta>`.

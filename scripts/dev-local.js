@@ -57,7 +57,8 @@ async function rotaApi(req, res, url) {
 async function estatico(res, url) {
   const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
   const alvo = path.resolve(RAIZ, '.' + rel);
-  if (!alvo.startsWith(RAIZ + path.sep) || /[\\/](scripts|\.git|\.vercel)[\\/]/.test(alvo)) {
+  // Igual ao vercel.json: dados/ só sai pela função com login.
+  if (!alvo.startsWith(RAIZ + path.sep) || /[\\/](scripts|dados|\.git|\.vercel)([\\/]|$)/.test(alvo)) {
     res.statusCode = 404; return res.end();
   }
   try {
