@@ -640,6 +640,8 @@
       tbody.dataset.ok = '1';
       const alternar = tr => { if (tr) alternarConversa(+tr.dataset.id); };
       tbody.addEventListener('click', e => {
+        const anexo = e.target.closest('a.conv-anexo');
+        if (anexo) { e.preventDefault(); baixarAnexo(anexo); return; }
         if (e.target.closest('a')) return;
         alternar(e.target.closest('tr.linha-pedido'));
       });
@@ -669,7 +671,39 @@
   }
 
   function textoComQuebras(t) { return esc(t).replace(/\r?\n/g, '<br>'); }
-  function linkSeguro(u) { return /^https?:\/\//i.test(String(u || '')) ? esc(u) : ''; }
+
+  /* O campo url do anexo é a chave interna do arquivo no portal, não um link.
+     O portal baixa por /api/desenvolvimentos/mensagens/arquivos/{id} com o token;
+     aqui é o mesmo caminho, passando pela função (?arquivo=id). */
+  async function baixarAnexo(link) {
+    if (link.dataset.baixando) return;
+    const nome = link.dataset.nome || 'anexo';
+    const original = link.textContent;
+    link.dataset.baixando = '1';
+    link.textContent = '⏳ ' + nome;
+    try {
+      const r = await fetch(CONFIG_DEV.API + '?arquivo=' + encodeURIComponent(link.dataset.arquivo), { credentials: 'same-origin' });
+      if (r.status === 401) throw new SemSessao();
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.erro || 'HTTP ' + r.status);
+      }
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nome;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      link.textContent = original;
+    } catch (e) {
+      if (e.sessao) { tratarErro(e); link.textContent = original; }
+      else { link.textContent = '⚠ ' + nome + ' — ' + e.message; link.classList.add('falhou'); }
+    } finally {
+      delete link.dataset.baixando;
+    }
+  }
   function dataHora(d) { return d ? dataBR(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '—'; }
 
   function linhaConversa(id) {
@@ -685,9 +719,9 @@
       const baloes = msgs.length ? msgs.map(m => {
         const equipe = m.tipoRevendaUsuario !== 'REVENDA';
         const anexos = (m.arquivos || []).filter(f => f.status !== 'INATIVO').map(f => {
-          const u = linkSeguro(f.url);
-          const nome = esc((f.nome || 'anexo') + (f.extencao && !String(f.nome || '').includes('.') ? '.' + f.extencao : ''));
-          return u ? `<a href="${u}" target="_blank" rel="noopener noreferrer">📎 ${nome}</a>` : `<span>📎 ${nome}</span>`;
+          const nome = (f.nome || 'anexo') + (f.extencao && !String(f.nome || '').includes('.') ? '.' + f.extencao : '');
+          if (!/^\d+$/.test(String(f.id))) return `<span>📎 ${esc(nome)}</span>`;
+          return `<a href="#" class="conv-anexo" data-arquivo="${f.id}" data-nome="${esc(nome)}" title="Baixar ${esc(nome)}">📎 ${esc(nome)}</a>`;
         }).join('');
         return `<div class="conv-msg ${equipe ? 'equipe' : 'revenda'}">
           <div class="conv-cab"><b>${esc(m.loginRevendaUsuario || '—')}</b>

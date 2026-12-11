@@ -193,7 +193,9 @@ body.aba-dev #view-dev{display:block;}
 .conv-cab .tag{margin-left:0;}
 .conv-texto{font-size:13px;line-height:1.5;word-break:break-word;}
 .conv-anexos{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:12px;}
-.conv-anexos a{color:var(--lc-purple);}
+.conv-anexos a{color:var(--lc-purple);text-decoration:none;border:1px solid var(--lc-purple-200);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.conv-anexos a:hover{background:var(--lc-purple-100);}
+.conv-anexos a.falhou{color:var(--red-text);border-color:#f3b5ae;}
 .conv-vazio{color:var(--muted);font-size:13px;padding:6px 0;}
 .conv-hist h4{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-bottom:8px;}
 .conv-hist ol{list-style:none;border-left:2px solid var(--border-strong);padding-left:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;}

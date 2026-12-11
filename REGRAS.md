@@ -320,3 +320,12 @@ de quem está olhando. Nada disso fica em arquivo versionado.
 Clicar numa linha da tabela abre a conversa do pedido (mensagens, anexos e
 histórico de status). O texto é buscado no portal na hora e fica só na memória
 da página. Não vai para o `localStorage` nem para o CSV, e some ao recarregar.
+
+Os anexos da conversa baixam pelo mesmo caminho do portal
+(`/api/desenvolvimentos/mensagens/arquivos/{id}`, com o token de quem está
+olhando), passando pela função com `?arquivo=id`. O campo `url` do anexo é a
+chave interna do arquivo, não um link. O arquivo sai sempre como download
+(`application/octet-stream`, `attachment`, `nosniff`) e nunca é aberto dentro do
+site, porque vem de cliente e pode ser qualquer coisa. Anexo acima de 4 MB
+recebe aviso para baixar pelo portal, porque a Vercel corta respostas maiores
+que ~4,5 MB.

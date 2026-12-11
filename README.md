@@ -47,7 +47,8 @@ GET dá 405 e falta de sessão dá 401.
 
 Lê a lista Desenvolvimento > Listar para a aba Desenvolvimentos. Segue o mesmo desenho:
 aceita só `categoria` e `subcategoria` (texto curto, só letras e pouca pontuação),
-`status` de uma lista fixa, `page`, `size` (teto de 2000) e `id` numérico. Regras da
+`status` de uma lista fixa, `page`, `size` (teto de 2000), `id` numérico e
+`arquivo` numérico (anexo do chat, sempre devolvido como download). Regras da
 aba em [`REGRAS.md`](REGRAS.md#aba-desenvolvimentos-pedidos-de-relatório-no-portal).
 
 ### A função `api/producao.js`
