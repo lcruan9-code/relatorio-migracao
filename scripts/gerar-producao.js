@@ -44,6 +44,8 @@ const MESES = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, 
 const RE_QUANDO = /^Quando:\s+\w{3}\s+(\w{3})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+\S+\s+(\d{4})/m;
 const RE_ARQUIVO = /^Arquivo:\s*(.+)$/m;
 const RE_CNPJ = /CNPJ Empresa:\s*([0-9.\/-]+)/;
+// Fase 2 (worker a partir de 11/12/2026): "Numero:  N" no cabeçalho do log.
+const RE_NUMERO = /^Numero:\s+(\d+)/m;
 const RE_CONFIG = /\[Config\]\s*UF=([^|]*)\|\s*Cidade=([^|]*)\|\s*Regime=([^|]*)\|/;
 const RE_INS = /inseridos=(\d+)/g;
 
@@ -118,7 +120,8 @@ function main() {
     const regime = cfg ? cfg[3].trim() : '';
 
     jobs.push({
-      numero: null, // Fase 2: número sequencial carimbado pelo worker
+      // Fase 2: número sequencial do worker; null nos logs anteriores a ela.
+      numero: (RE_NUMERO.exec(texto) || [])[1] ? +RE_NUMERO.exec(texto)[1] : null,
       dataHora: `${aa}-${mm}-${dd}T${HH}:${MI}:${SS}`,
       sistema, status, registros, duracaoSeg, uf, regime, baseId,
       entregue: entreguesChaves.has(chave),
