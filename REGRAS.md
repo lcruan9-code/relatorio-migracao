@@ -163,8 +163,10 @@ npm run producao
 ```
 
 O script lê `C:\migrador-worker\logs-migracoes\*.log` e
-`C:\migrador-worker\entregues.json` e regrava `producao.json`. Depois é commit +
-push (push = deploy). Outra pasta de worker: `node scripts/gerar-producao.js <pasta>`.
+`C:\migrador-worker\entregues.json` e regrava `producao.json`. Depois: commit +
+push (guarda no GitHub) e `npx vercel --prod` (publica). **O push sozinho não
+publica**: o projeto na Vercel não está ligado ao repositório.
+Outra pasta de worker: `node scripts/gerar-producao.js <pasta>`.
 
 ## O que conta
 
