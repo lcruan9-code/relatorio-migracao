@@ -43,13 +43,21 @@ repassar o que vier do navegador — assim não vira um proxy aberto:
 Qualquer outra coisa é recusada: `id` não numérico dá 400, método diferente de
 GET dá 405 e falta de sessão dá 401.
 
+### A função `api/desenvolvimentos.js`
+
+Lê a lista Desenvolvimento > Listar para a aba Desenvolvimentos. Segue o mesmo desenho:
+aceita só `categoria` e `subcategoria` (texto curto, só letras e pouca pontuação),
+`status` de uma lista fixa, `page`, `size` (teto de 2000) e `id` numérico. Regras da
+aba em [`REGRAS.md`](REGRAS.md#aba-desenvolvimentos-pedidos-de-relatório-no-portal).
+
 ## Desenvolvimento
 
 ```bash
-vercel dev
+npm run dev
 ```
 
-Sobe em `http://localhost:3000` com as funções rodando de verdade.
+Sobe em `http://localhost:5173` com as funções de `api/` rodando de verdade
+(`scripts/dev-local.js`, sem depender do `vercel dev`). `vercel dev` também serve.
 
 ## Publicação
 

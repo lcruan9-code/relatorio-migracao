@@ -58,15 +58,18 @@
   function duracoes(jobs) { return jobs.filter(j => j.duracaoSeg !== null).map(j => j.duracaoSeg); }
 
   /* ── abas ───────────────────────────────────────────────────────────────── */
+  // Três abas: sol (Solicitações), prod (Produção, estática) e dev (Desenvolvimentos, ao vivo).
+  const ABAS = { sol: { nav: 'navSol', hash: '' }, prod: { nav: 'navProd', hash: '#producao' }, dev: { nav: 'navDev', hash: '#desenvolvimentos' } };
   function mostrar(qual) {
-    const prod = qual === 'prod';
-    document.body.classList.toggle('aba-prod', prod);
-    $('navSol').classList.toggle('on', !prod);
-    $('navProd').classList.toggle('on', prod);
-    $('navSol').setAttribute('aria-pressed', String(!prod));
-    $('navProd').setAttribute('aria-pressed', String(prod));
-    if (history.replaceState) history.replaceState(null, '', prod ? '#producao' : location.pathname + location.search);
-    if (prod) ativar();
+    document.body.classList.toggle('aba-prod', qual === 'prod');
+    document.body.classList.toggle('aba-dev', qual === 'dev');
+    Object.entries(ABAS).forEach(([k, aba]) => {
+      $(aba.nav).classList.toggle('on', k === qual);
+      $(aba.nav).setAttribute('aria-pressed', String(k === qual));
+    });
+    if (history.replaceState) history.replaceState(null, '', ABAS[qual].hash || location.pathname + location.search);
+    if (qual === 'prod') ativar();
+    if (qual === 'dev' && window.Desenvolvimentos) window.Desenvolvimentos.ativar();
     // Gráfico criado com a aba escondida nasce com 0 px: reajusta todos ao trocar de aba.
     requestAnimationFrame(() => {
       if (!window.Chart || !window.Chart.instances) return;
@@ -424,6 +427,8 @@
   /* ── início ─────────────────────────────────────────────────────────────── */
   $('navSol').addEventListener('click', () => mostrar('sol'));
   $('navProd').addEventListener('click', () => mostrar('prod'));
-  // Link direto para a aba: relatorio-migracao.vercel.app/#producao
+  $('navDev').addEventListener('click', () => mostrar('dev'));
+  // Link direto para a aba: relatorio-migracao.vercel.app/#producao ou #desenvolvimentos
   if (location.hash === '#producao') mostrar('prod');
+  if (location.hash === '#desenvolvimentos') mostrar('dev');
 })();

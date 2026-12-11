@@ -48,9 +48,9 @@ body{font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Ar
 .page-head h1{font-size:22px;letter-spacing:-.4px;}
 .page-head p{margin-top:5px;color:var(--muted);}
 
-.kpi,.chart-card,.table-card,.filters,#statusbar,.legend{
+.kpi,.chart-card,.table-card,.filters,#statusbar,.statusbar,.legend{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);}
-#statusbar{padding:12px 16px;margin-bottom:16px;font-size:13px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
+#statusbar,.statusbar{padding:12px 16px;margin-bottom:16px;font-size:13px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
 .bar{flex:1;min-width:160px;height:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;overflow:hidden;}
 .bar i{display:block;height:100%;width:0;background:var(--lc-purple);transition:width .2s;}
 
@@ -152,6 +152,74 @@ body.aba-prod #view-sol{display:none;}
 body.aba-prod #view-prod{display:block;}
 /* A aba Produção é estática e não usa login: nada da sessão do portal aparece nela. */
 body.aba-prod #telaLogin,body.aba-prod #selo,body.aba-prod #btSair{display:none !important;}
+#view-dev{display:none;}
+body.aba-dev #view-sol{display:none;}
+body.aba-dev #view-dev{display:block;}
+
+/* ─── Aba Desenvolvimentos: calendário de volume ─── */
+.cal{display:flex;gap:22px;flex-wrap:wrap;}
+.cal-mes{flex:1;min-width:220px;}
+.cal-tit{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px;}
+.cal-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cal-grade i{font-style:normal;font-size:10.5px;color:var(--faint);text-align:center;font-weight:700;}
+.cal-d{height:30px;padding:0;border-radius:7px;border:1px solid var(--border);background:var(--surface);
+  color:var(--muted);font-size:11.5px;font-weight:600;box-shadow:none;}
+.cal-d:hover:not(:disabled){background:var(--lc-purple-100);color:var(--lc-purple);}
+.cal-d.vazio{border:none;background:transparent;}
+.cal-d.fds{color:var(--faint);}
+.cal-d.n1{background:#efe7f8;color:var(--lc-purple);border-color:#e2d3f5;}
+.cal-d.n2{background:#d6c2ee;color:var(--lc-purple-600);border-color:#c9afe6;}
+.cal-d.n3{background:#a77fd3;color:#fff;border-color:#a77fd3;}
+.cal-d.n4{background:var(--lc-purple);color:#fff;border-color:var(--lc-purple);}
+.cal-d.sel{outline:2px solid var(--lc-orange);outline-offset:1px;}
+.cal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;}
+.cal-head h3{margin-bottom:0;}
+/* A aba Desenvolvimentos usa a largura toda da tela: a tabela de pedidos tem muitas colunas. */
+body.aba-dev > .wrap{max-width:none;padding-left:28px;padding-right:28px;}
+body.aba-dev #view-dev .table-wrap{max-height:75vh;}
+#view-dev td.quebra{white-space:normal;min-width:320px;max-width:520px;}
+#view-dev td.quebra-curta{white-space:normal;min-width:160px;max-width:240px;}
+
+/* Conversa do pedido, aberta ao clicar na linha */
+#view-dev tr.linha-pedido{cursor:pointer;}
+#view-dev tr.linha-pedido td:first-child::before{content:"▸";display:inline-block;width:14px;color:var(--muted);transition:transform .15s;}
+#view-dev tr.linha-pedido.aberto td:first-child::before{transform:rotate(90deg);color:var(--lc-purple);}
+#view-dev tr.linha-pedido.aberto{background:var(--lc-purple-100) !important;}
+#view-dev tr.linha-conversa,#view-dev tr.linha-conversa:hover{background:var(--surface-2) !important;}
+#view-dev tr.linha-conversa>td{white-space:normal;padding:14px 18px 18px;border-bottom:2px solid var(--lc-purple-200);}
+.conv{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;max-width:1200px;position:sticky;left:18px;}
+@media(max-width:900px){.conv{grid-template-columns:1fr;}}
+.conv-chat{display:flex;flex-direction:column;gap:10px;max-height:460px;overflow:auto;padding-right:6px;}
+.conv-msg{max-width:78%;border:1px solid var(--border);border-radius:12px;padding:9px 12px;background:var(--surface);}
+.conv-msg.equipe{align-self:flex-end;background:var(--lc-purple-100);border-color:var(--lc-purple-200);}
+.conv-cab{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;margin-bottom:4px;}
+.conv-cab .tag{margin-left:0;}
+.conv-texto{font-size:13px;line-height:1.5;word-break:break-word;}
+.conv-anexos{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:12px;}
+.conv-anexos a{color:var(--lc-purple);}
+.conv-vazio{color:var(--muted);font-size:13px;padding:6px 0;}
+.conv-hist h4{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-bottom:8px;}
+.conv-hist ol{list-style:none;border-left:2px solid var(--border-strong);padding-left:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;}
+.conv-hist li{display:flex;flex-direction:column;}
+
+/* Filtro de múltipla escolha (Revenda, Status, Quem deve retorno) */
+.ms{position:relative;}
+.ms-botao{width:100%;height:40px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);
+  color:var(--text);box-shadow:none;font-weight:500;font-size:13.5px;text-align:left;padding:0 30px 0 12px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative;}
+.ms-botao::after{content:"";position:absolute;right:13px;top:16px;border:5px solid transparent;border-top-color:var(--muted);}
+.ms-botao:hover:not(:disabled){background:var(--surface-2);}
+.ms-botao.ativo{border-color:var(--lc-purple);color:var(--lc-purple);font-weight:700;background:var(--lc-purple-100);}
+.ms-painel{position:absolute;top:44px;left:0;min-width:100%;width:max-content;max-width:420px;z-index:25;background:var(--surface);
+  border:1px solid var(--border-strong);border-radius:var(--radius-sm);box-shadow:var(--shadow);padding:8px;}
+.ms-busca{width:100%;height:34px;border:1px solid var(--border-strong);border-radius:8px;padding:0 10px;margin-bottom:6px;font-family:inherit;}
+.ms-lista{max-height:280px;overflow:auto;}
+.ms-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;cursor:pointer;font-size:13px;}
+.ms-item:hover{background:var(--lc-purple-100);}
+.ms-item input{width:16px;height:16px;accent-color:var(--lc-purple);flex:none;}
+.ms-rodape{display:flex;justify-content:flex-end;border-top:1px solid var(--border);margin-top:6px;padding-top:8px;}
+.ms-rodape button{height:30px;padding:0 12px;font-size:12px;}
+.cal-head select{height:34px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:0 10px;font-family:inherit;}
 @media(max-width:640px){.brand>div,.vdiv{display:none;}}
 </style>
 </head>
@@ -195,6 +263,7 @@ body.aba-prod #telaLogin,body.aba-prod #selo,body.aba-prod #btSair{display:none 
   <nav class="viewswitch" aria-label="Escolher painel">
     <button type="button" class="seg on" id="navSol" aria-pressed="true">Solicitações</button>
     <button type="button" class="seg" id="navProd" aria-pressed="false">Produção</button>
+    <button type="button" class="seg" id="navDev" aria-pressed="false">Desenvolvimentos</button>
   </nav>
   <span class="pill" id="selo">Carregando…</span>
   <div class="spacer"></div>
@@ -344,6 +413,70 @@ body.aba-prod #telaLogin,body.aba-prod #selo,body.aba-prod #btSair{display:none 
   <div class="table-wrap" style="max-height:480px"><table id="ptAnexos"><thead></thead><tbody></tbody></table></div>
 </div>
 </div><!-- /view-prod -->
+
+<div id="view-dev">
+<div class="page-head">
+  <h1>Desenvolvimentos de relatórios</h1>
+  <p>Pedidos da subcategoria RELATÓRIOS no Portal LC (Desenvolvimento &gt; Listar), lidos ao vivo:
+     entregas, tempo, primeira resposta e quem deve retorno.</p>
+</div>
+
+<div id="dErro" class="err hidden"></div>
+<div id="dStatusbar" class="statusbar"><span id="dStatusTxt">Aguardando…</span><div class="bar"><i id="dBarra"></i></div></div>
+
+<div class="filters">
+  <div class="field"><label for="dMes">Período rápido</label><select id="dMes"></select></div>
+  <div class="field"><label for="dDe">De</label><input type="date" id="dDe"></div>
+  <div class="field"><label for="dAte">Até</label><input type="date" id="dAte"></div>
+  <div class="field"><label for="dRef">O período vale para</label>
+    <select id="dRef"><option value="abertura">a data de abertura</option><option value="conclusao">a data de conclusão</option></select></div>
+  <div class="field"><label id="lRevenda">Revenda</label><div class="ms" id="dRevenda" aria-labelledby="lRevenda"></div></div>
+  <div class="field"><label id="lStatus">Status atual</label><div class="ms" id="dStatus" aria-labelledby="lStatus"></div></div>
+  <div class="field"><label id="lQuem">Quem deve retorno</label><div class="ms" id="dQuem" aria-labelledby="lQuem"></div></div>
+  <div class="field"><label for="dBusca">Buscar</label><input id="dBusca" placeholder="ID, título, cliente, revenda"></div>
+  <div class="field">
+    <div class="check-row"><input type="checkbox" id="dSoParadas"><label for="dSoParadas">Só as paradas</label></div>
+    <div class="check-row"><input type="checkbox" id="dSoAtraso"><label for="dSoAtraso">Só as atrasadas</label></div>
+  </div>
+  <div class="field actions">
+    <button id="dRecarregar" class="secondary" type="button">↻ Recarregar</button>
+    <button id="dCsv" class="secondary" type="button">⬇ CSV</button>
+  </div>
+</div>
+
+<div class="legend">
+  <span><b>Entregue</b> = passou para EM TESTE (ou foi concluído sem passar por teste).</span>
+  <span><b>Quem deve retorno</b> = quem <i>não</i> escreveu por último no chat de um pedido em aberto.</span>
+  <span><b>Dias úteis</b> descontam fim de semana e feriado.</span>
+</div>
+
+<div class="kpis" id="dKpis"></div>
+
+<div class="chart-card">
+  <div class="cal-head"><h3>Calendário de volume (clique num dia para filtrar)</h3>
+    <select id="dCalMetrica" aria-label="Métrica do calendário"><option value="abertos">Pedidos abertos</option><option value="entregues">Pedidos entregues</option></select></div>
+  <div class="cal" id="dCal"></div>
+</div>
+
+<div class="row2">
+  <div class="chart-card"><h3 id="dTituloSerie">Abertos × entregues</h3><div class="chart-wrap"><canvas id="dcSerie"></canvas></div></div>
+  <div class="chart-card"><h3>Status atual</h3><div class="chart-wrap"><canvas id="dcStatus"></canvas></div></div>
+</div>
+<div class="row2">
+  <div class="chart-card"><h3>1ª resposta da equipe</h3><div class="chart-wrap"><canvas id="dcResposta"></canvas></div></div>
+  <div class="chart-card"><h3>Dias úteis até a entrega</h3><div class="chart-wrap"><canvas id="dcEntrega"></canvas></div></div>
+</div>
+<div class="row2">
+  <div class="chart-card"><h3>Revendas com mais pedidos (top 10)</h3><div class="chart-wrap"><canvas id="dcRevenda"></canvas></div></div>
+  <div class="chart-card"><h3>Em aberto: quem deve retorno</h3><div class="chart-wrap"><canvas id="dcQuem"></canvas></div></div>
+</div>
+
+<div class="table-card">
+  <h3>Pedidos</h3>
+  <div class="count-info" id="dInfo"></div>
+  <div class="table-wrap"><table id="dtMain"><thead></thead><tbody></tbody></table></div>
+</div>
+</div><!-- /view-dev -->
 
 </div><!-- /wrap -->
 
@@ -729,6 +862,7 @@ async function entrar(ev) {
     $('inSenha').value = '';
     $('telaLogin').classList.add('hidden');
     $('erro').classList.add('hidden');
+    document.dispatchEvent(new Event('lc:login'));   // a aba Desenvolvimentos também espera o login
     await carregar();
   } catch (e) {
     alvo.textContent = e.message;
@@ -1050,6 +1184,7 @@ function exportarCsv() {
 
 iniciar();
 </script>
+<script src="desenvolvimentos.js"></script>
 <script src="producao.js"></script>
 </body>
 </html>

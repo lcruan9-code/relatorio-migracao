@@ -235,3 +235,82 @@ cliente e **não é guardado** (só a hora do envio, que vem no prefixo, e o
 sistema quando o nome é o `MIGRACAO_<SISTEMA>.rar` do worker). O cache fica em
 `scripts/.cache/` (fora do git). A varredura leva ~2 min na primeira vez; depois
 só baixa anexo novo ou trocado. Sem internet: `node scripts/gerar-producao.js --sem-portal`.
+
+# Aba Desenvolvimentos (pedidos de relatório no portal)
+
+Lê ao vivo a tela **Desenvolvimento > Listar** do Portal LC pela função
+`api/desenvolvimentos.js`, com a sessão de quem está olhando (mesmo login das
+Solicitações). As métricas vêm do relatório montado antes com o Kiro Crew; o
+visual é o tema claro LC das outras abas.
+
+## O que entra
+
+- Categoria `LC SISTEMAS ERP`, subcategoria `RELATÓRIOS`.
+- Status `NOVO`, `EM ANALISE`, `EM DESENVOLVIMENTO`, `EM TESTE`, `EM FILA` e
+  `CONCLUIDO`. O concluído entra porque é ele que mostra o que foi entregue.
+- Os três valores ficam no `CONFIG_DEV` de `desenvolvimentos.js`. A função
+  confere de novo no navegador, caso o portal ignore algum filtro.
+
+A lista não traz prazo, conclusão nem chat. Esses dados vêm do detalhe
+(`/api/desenvolvimentos/{id}`), lido só para os pedidos do período escolhido.
+O detalhe de um pedido concluído fica guardado no `localStorage` e não é
+baixado de novo. Um pedido em aberto é relido uma vez a cada carga. Do chat
+ficam guardados só o papel de quem escreveu e a hora, nunca o texto.
+
+## Período
+
+O período vale para a **data de abertura** (`dataCriacao`) ou, se escolhido no
+filtro, para a **data de conclusão**. O padrão são os últimos 60 dias, a mesma
+janela do relatório do Kiro.
+
+## Definições
+
+| Métrica | Regra |
+|---|---|
+| **Entregue** | primeiro evento `EM TESTE` do histórico. Se o pedido foi concluído sem passar por teste, vale o evento `CONCLUIDO`, e a tabela marca "direto p/ concluído". |
+| **Conclusão** | último evento `CONCLUIDO` do histórico. Sem esse evento, usa `dataConclusao` (que vem só com a data). |
+| **Dias úteis até a entrega** | dias úteis entre a abertura e a entrega, sem contar o dia da abertura. Entrega no mesmo dia = 0. Fim de semana e feriado (os mesmos da aba Solicitações, inclusive `FERIADOS_EXTRA`) não contam. |
+| **1ª resposta da equipe** | horas corridas da abertura até a primeira mensagem de alguém que não é `REVENDA`. O "% em até 24 h" é calculado só sobre os pedidos que tiveram resposta. |
+| **Quem deve retorno** | vale só para pedido em aberto. Se a revenda escreveu por último (ou ninguém escreveu ainda), aparece "aguardando equipe LC". Se a equipe escreveu por último, aparece "aguardando revenda". Pedido concluído aparece como "encerrada". Mensagem `INATIVO` (excluída no portal) não conta. |
+| **Parada** | aberta sem mensagem nem mudança de status há 7 dias ou mais (`PARADA_DIAS`). |
+| **Sem retorno da revenda** | concluída depois de passar por teste, sem nenhuma mensagem da revenda depois da entrega. |
+| **Prazo** | o `dataPrazo` do portal. Na amostra de dez/2026, nenhum pedido de relatório tinha esse campo preenchido. Por isso o KPI "Entregues no prazo" aparece vazio. Para usar um prazo padrão, preencha `PRAZO_DIAS_UTEIS` (abertura + N dias úteis); a tabela marca esse prazo com `*`. |
+| **No prazo** | entrega até o fim do dia do prazo. Atrasada = em aberto, sem entrega, depois do fim do dia do prazo. |
+
+O calendário de volume mostra até 3 meses, terminando no fim do período. Os
+filtros de revenda, status e "quem deve retorno" valem para ele, mas as datas
+não, porque o próprio calendário serve para escolher a data. Clicar num dia
+filtra a aba inteira para aquele dia.
+
+## Conferência
+
+Em 11/12/2026, com os 45 pedidos do retrato do Kiro (04/12, janela de 60 dias),
+a aba deu os mesmos números do relatório do Kiro: 27 abertos, 18 concluídos e
+1ª resposta com mediana de 4,3 h e P90 de 30,9 h. O "em até 24 h" deu 80% aqui
+e 78% lá, porque lá o pedido sem resposta entra no denominador.
+
+Em 11/12/2026, com o portal ao vivo:
+
+- O portal respeita os filtros de categoria, subcategoria e status (vários
+  `status=` na mesma chamada). Sem filtro, a lista tem 3.271 pedidos.
+  `RELATÓRIOS` é a única subcategoria que começa com "re".
+- Com os 6 status há 1.387 pedidos de relatório, de 2020 até hoje. Em aberto
+  (sem `CONCLUIDO`, igual à tela do portal) são 33: 13 em análise, 13 em teste
+  e 7 novos.
+- Nos 60 dias até 11/12: 42 pedidos, 13 concluídos, 25 entregues para teste,
+  1ª resposta com mediana de 4,1 h, entrega com mediana de 1 dia útil.
+  Nenhum dos detalhes lidos tinha `dataPrazo`.
+- A rota responde **415** se o GET vier sem `Content-Type: application/json`.
+  A função manda esse cabeçalho.
+- "Tudo" no período lê o detalhe dos ~1.400 pedidos na primeira vez (alguns
+  minutos). Os concluídos ficam guardados no navegador, e as cargas seguintes
+  são rápidas.
+
+## Privacidade
+
+Cliente, CNPJ e revenda aparecem na tela e no CSV porque vêm ao vivo da sessão
+de quem está olhando. Nada disso fica em arquivo versionado.
+
+Clicar numa linha da tabela abre a conversa do pedido (mensagens, anexos e
+histórico de status). O texto é buscado no portal na hora e fica só na memória
+da página. Não vai para o `localStorage` nem para o CSV, e some ao recarregar.

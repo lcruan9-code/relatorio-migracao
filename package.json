@@ -5,6 +5,7 @@
   "description": "Relatório interno de migrações da LC Sistemas, lendo o Portal LC ao vivo",
   "type": "module",
   "scripts": {
-    "producao": "node scripts/gerar-producao.js"
+    "producao": "node scripts/gerar-producao.js",
+    "dev": "node scripts/dev-local.js"
   }
 }
