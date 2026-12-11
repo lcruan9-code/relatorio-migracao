@@ -199,17 +199,39 @@ entra no `producao.json`: o gerador guarda só o `baseId` (hash) e UF/regime.
 Antes de publicar um retrato novo, confira que o arquivo não tem CNPJ, `.FDB`,
 `.GDB` nem "Empresa".
 
-## Limite atual e próximas fases
+## Enviada = anexo no portal (Fase 3)
 
-A marcação de entrega no painel do worker é **manual** e parou de ser feita: a
-última é de 07/10/2026. De outubro em diante "enviadas" está subcontado — o
-número real de entregas está no portal (aba Solicitações). Por isso:
+A marcação manual no painel do worker parou em 07/10/2026. Desde a Fase 3,
+"enviada" vem do **anexo da solicitação**: o gerador varre
+`/file/migracao/baseMigrada/{idSolicitacao}` (200 = tem arquivo, 404 = não tem)
+e descobre qual job gerou cada arquivo. A marca manual continua valendo, somada.
 
-1. **Fase 1 (feita)** — aba Produção a partir dos logs + `entregues.json`.
-2. **Fase 2** — o worker passa a ter um **número sequencial** por job (além do
-   UUID interno) e grava esse número como **assinatura** dentro do arquivo
-   entregue (`.rar`).
-3. **Fase 3** — o relatório baixa o arquivo entregue de cada solicitação
-   (`/file/migracao/baseMigrada/{idSolicitacao}`), lê a assinatura e liga
-   solicitação ↔ job. Aí "enviada" deixa de depender de marcação manual, e dá
-   para saber quantos jobs cada solicitação consumiu até o que foi entregue.
+Como o anexo é ligado ao job, em ordem de confiança:
+
+| Vínculo | Como | Confiança |
+|---|---|---|
+| **assinatura** | linha `-- MIGRADOR-LC job=N ...` no cabeçalho do `.sql` (worker desde 11/12/2026) | exata |
+| **pacote LC WEB** | `MIGRACAO_<data_hora>_lcweb.zip` dentro do `.rar` = mesmo nome no log do job | exata |
+| **horário** | `-- Dump completed on <data hora>` no fim do `.sql` cai entre 5 s antes e 120 s depois do fim do job | alta |
+| **sem vínculo** | o arquivo não tem a marca do migrador web (outra ferramenta) ou o job não está nos logs | — |
+| **arquivo sumiu no portal** | o portal responde 500 `NoSuchKey`: tem o registro, perdeu o arquivo no S3 | — |
+
+Medições que fixaram a janela do horário (11/12/2026):
+
+- Nos 20 anexos com vínculo exato (LC WEB), fim do job − rodapé do dump deu 0 a
+  2 s em 18 e 57/109 s nos outros dois. Nunca negativo.
+- Dos anexos desde 02/09 com rodapé, 193 têm um job a ±5 s.
+- **Não usar a data do arquivo `.sql` dentro do `.rar`.** Quando o operador
+  baixa o `.sql` e compacta ele mesmo, essa data vira a hora do download. A
+  primeira tentativa usou essa data com ±180 s e ligou 161 anexos, a maioria
+  errada.
+
+Retrato de 11/12/2026: 350 anexos desde 02/09 — 194 ligados a um job, 149 sem a
+marca do migrador web (feitos por outra ferramenta), 7 com a marca e sem job.
+
+O anexo é o banco do cliente: o gerador baixa para uma pasta temporária, lê só
+o começo e o fim do `.sql` e apaga. O nome do anexo pode ter nome e CNPJ do
+cliente e **não é guardado** (só a hora do envio, que vem no prefixo, e o
+sistema quando o nome é o `MIGRACAO_<SISTEMA>.rar` do worker). O cache fica em
+`scripts/.cache/` (fora do git). A varredura leva ~2 min na primeira vez; depois
+só baixa anexo novo ou trocado. Sem internet: `node scripts/gerar-producao.js --sem-portal`.

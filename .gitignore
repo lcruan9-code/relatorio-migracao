@@ -5,3 +5,6 @@ node_modules/
 *.log
 
 .vercel
+
+# Cache do vinculo com o portal (scripts/vinculo-portal.js) - fica so na maquina
+scripts/.cache/

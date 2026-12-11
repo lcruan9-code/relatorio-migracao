@@ -117,6 +117,7 @@ td.wrap{white-space:normal;min-width:260px;max-width:460px;}
 .tag.shift{background:var(--lc-purple-100);color:var(--lc-purple);}
 
 .muted{color:var(--faint);}
+.tag.muted-tag{background:var(--surface-2);color:var(--muted);}
 .count-info{font-size:12.5px;color:var(--muted);margin-bottom:10px;}
 .excluido td{color:var(--faint);}
 tr.shifted{background:var(--lc-purple-100) !important;}
@@ -307,7 +308,7 @@ body.aba-prod #telaLogin,body.aba-prod #selo,body.aba-prod #btSair{display:none 
 
 <div class="legend">
   <span><b>Execução</b> = cada rodada do worker, inclusive testes e tentativas que falharam.</span>
-  <span><b>Enviada</b> = marcada como entregue ao cliente no painel do worker.</span>
+  <span><b>Enviada</b> = o arquivo do job está anexado numa solicitação do portal (ou foi marcado no painel do worker).</span>
   <span><b>Base</b> = banco de cliente distinto, contado sem expor CNPJ nem nome do arquivo.</span>
 </div>
 
@@ -335,6 +336,12 @@ body.aba-prod #telaLogin,body.aba-prod #selo,body.aba-prod #btSair{display:none 
 <div class="table-card">
   <h3>Por mês</h3>
   <div class="table-wrap" style="max-height:360px"><table id="ptMes"><thead></thead><tbody></tbody></table></div>
+</div>
+
+<div class="table-card hidden" id="pCardAnexos">
+  <h3>Entregas no portal: qual job chegou a cada solicitação</h3>
+  <div class="count-info" id="pInfoAnexos"></div>
+  <div class="table-wrap" style="max-height:480px"><table id="ptAnexos"><thead></thead><tbody></tbody></table></div>
 </div>
 </div><!-- /view-prod -->
 

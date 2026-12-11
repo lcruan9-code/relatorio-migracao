@@ -144,17 +144,23 @@
    * Recorte atual.
    *  base     = período + sistema (todas as rodadas — usado para contar tentativas).
    *  jobs     = base + status + "só enviadas".
-   *  entregas = marcas de entrega no período/sistema. Filtro de status só se aplica
-   *             quando o job ainda existe (é ele que tem status).
+   *  entregas = jobs enviados ao cliente (anexo no portal OU marca no worker), mais as
+   *             marcas cujo log a retenção já apagou. Datadas pela execução do job.
+   *  anexos   = arquivos anexados às solicitações do portal (Fase 3), datados pelo envio.
+   *             Incluem entregas que não saíram do migrador web (sem vínculo com job).
    */
   function filtrar() {
     const fs = $('pSistema').value, ft = $('pStatus').value, soEnt = $('pSoEnt').checked;
     const base = DADOS.jobs.filter(j => noPeriodo(j.dataHora) && (!fs || j.sistema === fs));
     const jobs = base.filter(j => (!ft || j.status === ft) && (!soEnt || j.entregue));
-    const chaves = ft ? new Set(jobs.map(j => semStatus(j.log))) : null;
-    const entregas = DADOS.entregas.filter(e =>
-      noPeriodo(e.dataHora) && (!fs || e.sistema === fs) && (!chaves || chaves.has(semStatus(e.log))));
-    return { base, jobs, entregas };
+    const semLog = ft ? [] : DADOS.entregas.filter(e =>
+      !e.presente && noPeriodo(e.dataHora) && (!fs || e.sistema === fs));
+    const entregas = jobs.filter(j => j.entregue)
+      .map(j => ({ sistema: j.sistema, dataHora: j.dataHora, log: j.log }))
+      .concat(semLog);
+    const anexos = DADOS.portal ? DADOS.portal.entregas.filter(a =>
+      noPeriodo(a.enviadoEm) && (!fs || a.sistema === fs)) : null;
+    return { base, jobs, entregas, anexos };
   }
 
   /**
@@ -174,8 +180,9 @@
   /* ── render ─────────────────────────────────────────────────────────────── */
   function render() {
     if (!DADOS) return;
-    const { base, jobs, entregas } = filtrar();
-    renderKpis(base, jobs, entregas);
+    const { base, jobs, entregas, anexos } = filtrar();
+    renderKpis(base, jobs, entregas, anexos);
+    tabelaAnexos(anexos);
     graficoStatus(jobs);
     graficoEnviadas(jobs, entregas);
     graficoSistemas(jobs, entregas);
@@ -186,15 +193,20 @@
     tabelaMes(jobs, entregas);
   }
 
-  function renderKpis(base, jobs, entregas) {
+  function renderKpis(base, jobs, entregas, anexos) {
     const concl = jobs.filter(j => j.status === 'CONCLUIDO').length;
     const erro = jobs.filter(j => j.status === 'ERRO').length;
     const durs = duracoes(jobs);
     const t = tentativas(base);
+    const ligados = anexos ? anexos.filter(a => a.log).length : 0;
     const kpis = [
       ['', 'Execuções no worker', fmtInt(jobs.length), 'cada rodada, inclusive testes'],
       ['success', 'Concluídas', fmtInt(concl), 'com erro: ' + fmtInt(erro) + ' (' + pct(erro, jobs.length) + ')'],
       ['info', 'Enviadas ao cliente', fmtInt(entregas.length), pct(entregas.length, concl) + ' das concluídas'],
+      anexos
+        ? ['info', 'Anexos no portal', fmtInt(anexos.length),
+            fmtInt(ligados) + ' saíram deste worker · ' + fmtInt(anexos.length - ligados) + ' sem job']
+        : ['info', 'Anexos no portal', '—', 'retrato gerado sem o portal'],
       ['warn', 'Enviadas de primeira', t.total ? pct(t.dePrimeira, t.total) : '—',
         t.total ? fmtInt(t.total) + ' bases enviadas · mediana ' + fmtDec(t.mediana) + ' rodada(s)' : 'sem envio no filtro'],
       ['', 'Bases / empresas', fmtInt(new Set(jobs.map(j => j.baseId).filter(Boolean)).size), 'bancos de cliente distintos'],
@@ -356,6 +368,37 @@
         <td>${fmtInt(soma(L, j => j.registros))}</td>
         <td>${fmtDur(soma(duracoes(L), d => d))}</td></tr>`;
     }).join('') : '<tr><td colspan="9" class="muted">Nenhuma execução no filtro.</td></tr>';
+  }
+
+  const CLASSE_VINCULO = {
+    'assinatura': 'ontime', 'pacote LC WEB': 'ontime', 'horário': 'ontime',
+    'sem vínculo': 'muted-tag', 'arquivo sumiu no portal': 'late'
+  };
+  const MAX_LINHAS_ANEXOS = 300;
+
+  /** Solicitação → job entregue (Fase 3). */
+  function tabelaAnexos(anexos) {
+    const card = $('pCardAnexos');
+    if (!anexos) { card.classList.add('hidden'); return; }
+    card.classList.remove('hidden');
+    const cont = contar(anexos, a => a.vinculo);
+    $('pInfoAnexos').textContent = fmtInt(anexos.length) + ' anexo(s) no filtro, pela data do envio — ' +
+      Array.from(cont.entries()).map(([v, n]) => fmtInt(n) + ' ' + v).join(' · ') +
+      '. "Sem vínculo" = o arquivo não tem a marca do migrador web (feito por outra ferramenta) ' +
+      'ou o job não está mais nos logs.' +
+      (anexos.length > MAX_LINHAS_ANEXOS ? ' Mostrando os ' + MAX_LINHAS_ANEXOS + ' mais recentes.' : '');
+    $('ptAnexos').querySelector('thead').innerHTML = '<tr><th>Solicitação</th><th>Enviado em</th>' +
+      '<th>Sistema</th><th>Job nº</th><th>Execução do job</th><th>Como foi ligado</th></tr>';
+    const porLog = new Map(DADOS.jobs.map(j => [j.log, j]));
+    $('ptAnexos').querySelector('tbody').innerHTML = anexos.length ? anexos.slice(0, MAX_LINHAS_ANEXOS).map(a => {
+      const j = a.log ? porLog.get(a.log) : null;
+      return `<tr><td><b>${esc(a.solicitacao)}</b></td>
+        <td>${a.enviadoEm ? esc(a.enviadoEm.replace('T', ' ').slice(0, 16)) : '—'}</td>
+        <td>${esc(a.sistema || '—')}</td>
+        <td>${a.numero ? esc(a.numero) : '<span class="muted">—</span>'}</td>
+        <td>${j ? esc(j.dataHora.replace('T', ' ').slice(0, 16)) + ' · ' + fmtDur(j.duracaoSeg) : '<span class="muted">—</span>'}</td>
+        <td><span class="tag ${CLASSE_VINCULO[a.vinculo] || ''}">${esc(a.vinculo)}</span></td></tr>`;
+    }).join('') : '<tr><td colspan="6" class="muted">Nenhum anexo no filtro.</td></tr>';
   }
 
   /* ── CSV ────────────────────────────────────────────────────────────────── */

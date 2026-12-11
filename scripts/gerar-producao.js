@@ -21,16 +21,24 @@
  *   node scripts/gerar-producao.js  <pastaDoWorker>
  *
  * O número sequencial da migração (Fase 2, carimbado pelo worker) entra no campo
- * `numero`, que aqui já existe como null — o schema não muda quando a Fase 2 chegar.
+ * `numero` (null nos logs anteriores a 11/12/2026).
+ *
+ * Fase 3: varre os anexos das solicitações do portal (scripts/vinculo-portal.js) e
+ * marca qual job foi entregue a qual solicitação — `portal.entregas` e, em cada job,
+ * `solicitacao` + `vinculo` ('assinatura' exata ou 'horário' aproximado). Para pular
+ * essa etapa (sem internet, por exemplo): --sem-portal.
  */
 import fs from 'node:fs';
+import { varrerAnexos, vincular } from './vinculo-portal.js';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const WORKER = process.argv[2] || 'C:\\migrador-worker';
+const ARGS = process.argv.slice(2);
+const SEM_PORTAL = ARGS.includes('--sem-portal');
+const WORKER = ARGS.find(a => !a.startsWith('--')) || 'C:\\migrador-worker';
 const LOGS = path.join(WORKER, 'logs-migracoes');
 const ENTREGUES = path.join(WORKER, 'entregues.json');
 const SAIDA = path.join(__dirname, '..', 'producao.json');
@@ -46,6 +54,8 @@ const RE_ARQUIVO = /^Arquivo:\s*(.+)$/m;
 const RE_CNPJ = /CNPJ Empresa:\s*([0-9.\/-]+)/;
 // Fase 2 (worker a partir de 11/12/2026): "Numero:  N" no cabeçalho do log.
 const RE_NUMERO = /^Numero:\s+(\d+)/m;
+// Pacote LC WEB: o mesmo nome vai dentro do .rar entregue — chave exata da Fase 3.
+const RE_LCWEB = /gerados em MIGRACAO_(\d{8}_\d{6})_lcweb\.zip/;
 const RE_CONFIG = /\[Config\]\s*UF=([^|]*)\|\s*Cidade=([^|]*)\|\s*Regime=([^|]*)\|/;
 const RE_INS = /inseridos=(\d+)/g;
 
@@ -73,7 +83,7 @@ function lerEntreguesBruto() {
   catch (e) { return {}; }
 }
 
-function main() {
+async function main() {
   if (!fs.existsSync(LOGS)) {
     console.error('Pasta de logs não encontrada: ' + LOGS);
     console.error('Passe a pasta do worker: node scripts/gerar-producao.js <pasta>');
@@ -122,6 +132,7 @@ function main() {
     jobs.push({
       // Fase 2: número sequencial do worker; null nos logs anteriores a ela.
       numero: (RE_NUMERO.exec(texto) || [])[1] ? +RE_NUMERO.exec(texto)[1] : null,
+      lcweb: (RE_LCWEB.exec(texto) || [])[1] || null,
       dataHora: `${aa}-${mm}-${dd}T${HH}:${MI}:${SS}`,
       sistema, status, registros, duracaoSeg, uf, regime, baseId,
       entregue: entreguesChaves.has(chave),
@@ -154,6 +165,15 @@ function main() {
   const entregas = Array.from(porChave.values())
     .sort((a, b) => ((a.dataHora || '') < (b.dataHora || '') ? 1 : -1));
 
+  // Fase 3: o anexo da solicitação diz qual job chegou ao cliente.
+  let portal = null;
+  if (!SEM_PORTAL) {
+    const anexos = await varrerAnexos();
+    const entregasPortal = vincular(jobs, anexos);
+    jobs.forEach(j => { if (j.solicitacao) j.entregue = true; });
+    portal = { varridoEm: new Date().toISOString(), entregas: entregasPortal };
+  }
+
   const porStatus = {};
   jobs.forEach(j => { porStatus[j.status] = (porStatus[j.status] || 0) + 1; });
   const bases = new Set(jobs.map(j => j.baseId).filter(Boolean));
@@ -172,7 +192,10 @@ function main() {
       erro: porStatus['ERRO'] || 0,
       cancelado: porStatus['CANCELADO'] || 0,
       processando: porStatus['PROCESSANDO'] || 0,
-      entregues: entregas.length,
+      // Job enviado por qualquer fonte (marca no worker ou anexo no portal) + marcas cujo
+      // log já foi apagado pela retenção.
+      entregues: jobs.filter(j => j.entregue).length + entregas.filter(e => !e.presente).length,
+      anexosPortal: portal ? portal.entregas.length : null,
       basesDistintas: bases.size,
       sistemasDistintos: sistemas.size,
       registros,
@@ -180,7 +203,8 @@ function main() {
       segMediana: mediana(durs)
     },
     jobs,
-    entregas
+    entregas,
+    portal
   };
 
   fs.writeFileSync(SAIDA, JSON.stringify(snap));
@@ -198,6 +222,13 @@ function main() {
   console.log('  bases/empresas distintas: ' + t.basesDistintas + '  ·  sistemas: ' + t.sistemasDistintos);
   console.log('  registros migrados: ' + t.registros.toLocaleString('pt-BR'));
   console.log('  processamento: total ' + hm(t.segProcessamento) + '  ·  mediana ' + t.segMediana + 's');
+  if (portal) {
+    const c = (v) => portal.entregas.filter(e => e.vinculo === v).length;
+    console.log('  anexos no portal: ' + portal.entregas.length + '  (assinatura ' + c('assinatura') +
+      ' · pacote LC WEB ' + c('pacote LC WEB') + ' · horário ' + c('horário') +
+      ' · sem vínculo ' + c('sem vínculo') + ' · arquivo sumiu ' + c('arquivo sumiu no portal') +
+      ' · ilegíveis ' + portal.entregas.filter(e => !e.legivel).length + ')');
+  }
 }
 
-main();
+main().catch(e => { console.error('Falhou: ' + e.message); process.exit(1); });
